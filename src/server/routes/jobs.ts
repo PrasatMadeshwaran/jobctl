@@ -67,8 +67,15 @@ export function buildJobsFilter(
     else if (match !== 'all') where.push(`(is_match = 1 OR status <> 'new')`);
 
     if (category) {
-      where.push('category = ?');
-      params.push(category);
+      // csv of category values (e.g. "crypto,fintech") → IN clause
+      const cats = category.split(',').filter(Boolean);
+      if (cats.length === 1) {
+        where.push('category = ?');
+        params.push(cats[0]);
+      } else if (cats.length > 1) {
+        where.push(`category IN (${cats.map(() => '?').join(',')})`);
+        params.push(...cats);
+      }
     }
     // score / recency are "refinement-on-new-only" knobs that only make sense
     // over the matched queue. The unmatched audit view is all-score-0, so

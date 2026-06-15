@@ -4,8 +4,8 @@
  * vocabulary comes from /api/config; counts from /api/stats. Defaults = the daily
  * triage view; refinements narrow the `new` queue only.
  */
-import React from 'react';
-import { Search, RotateCcw } from 'lucide-react';
+import React, { useRef, useState, useEffect } from 'react';
+import { Search, RotateCcw, ChevronDown, X } from 'lucide-react';
 import type { AppConfig, Filters, Stats } from '../api.js';
 import { JUDGE_VERDICTS } from '../../shared/types.js';
 import { cn } from './ui.js';
@@ -24,6 +24,83 @@ const STATUS_PILLS: { value: string; label: string; count: (s: Stats) => number 
 
 const CTRL =
   'h-8 rounded-lg border border-line bg-surface-2/60 px-2 text-xs text-ink outline-none transition-colors hover:border-line-strong focus:border-accent';
+
+function DomainPicker({
+  cats,
+  selected,
+  onToggle,
+  onClear,
+}: {
+  cats: string[];
+  selected: string[];
+  onToggle: (cat: string) => void;
+  onClear: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  const label = selected.length === 0 ? 'all' : selected.length === 1 ? selected[0] : `${selected.length} domains`;
+
+  return (
+    <div className="relative flex items-center gap-1.5" ref={ref}>
+      <span className="text-[11px] font-medium uppercase tracking-wide text-faint">Domain</span>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={cn(
+          CTRL,
+          'flex items-center gap-1 pr-1.5',
+          selected.length > 0 && 'border-accent/60 text-accent'
+        )}
+      >
+        <span>{label}</span>
+        <ChevronDown className={cn('h-3 w-3 transition-transform', open && 'rotate-180')} />
+      </button>
+      {selected.length > 0 && (
+        <button
+          type="button"
+          onClick={onClear}
+          title="Clear domain filter"
+          className="text-faint hover:text-ink"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
+      {open && (
+        <div className="absolute left-0 top-full z-50 mt-1 min-w-[160px] rounded-xl border border-line bg-surface shadow-pop">
+          <div className="max-h-64 overflow-y-auto py-1">
+            {cats.map((c) => {
+              const checked = selected.includes(c);
+              return (
+                <label
+                  key={c}
+                  className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs hover:bg-surface-2"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => onToggle(c)}
+                    className="h-3.5 w-3.5 accent-accent"
+                  />
+                  <span className={checked ? 'text-ink' : 'text-muted'}>{c}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function FilterBar({
   filters,
@@ -50,6 +127,15 @@ export function FilterBar({
   // 'other' when the server returned NO categories at all (no taxonomy loaded yet).
   const cats = vocab.categories.length ? vocab.categories : ['other'];
   const isDefault = JSON.stringify(filters) === JSON.stringify(defaults);
+
+  // Multi-select domain state — derive selected set from the CSV in filters.category
+  const selectedCats = filters.category ? filters.category.split(',').filter(Boolean) : [];
+  const toggleCat = (cat: string) => {
+    const next = selectedCats.includes(cat)
+      ? selectedCats.filter((c) => c !== cat)
+      : [...selectedCats, cat];
+    onChange({ ...filters, category: next.join(',') });
+  };
 
   const Label = ({ children }: { children: React.ReactNode }) => (
     <span className="text-[11px] font-medium uppercase tracking-wide text-faint">{children}</span>
@@ -122,15 +208,12 @@ export function FilterBar({
           </select>
         </label>
 
-        <label className="flex items-center gap-1.5">
-          <Label>Domain</Label>
-          <select value={filters.category} onChange={set('category')} className={CTRL}>
-            <option value="">all</option>
-            {cats.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </label>
+        <DomainPicker
+          cats={cats}
+          selected={selectedCats}
+          onToggle={toggleCat}
+          onClear={() => onChange({ ...filters, category: '' })}
+        />
 
         <label className="flex items-center gap-1.5">
           <Label>Location</Label>
