@@ -202,7 +202,7 @@ export class Repo {
    *  judge run to high-match jobs (default 0 = no floor, e.g. the demo path). */
   activeMatched(minScore = 0): Job[] {
     const rows = this.db
-      .prepare('SELECT * FROM jobs WHERE is_active = 1 AND is_match = 1 AND match_score >= ?')
+      .prepare("SELECT * FROM jobs WHERE is_active = 1 AND is_match = 1 AND status = 'new' AND match_score >= ?")
       .all(minScore) as JobRow[];
     return rows.map(rowToJob);
   }
@@ -213,7 +213,7 @@ export class Repo {
   countJudgePending(minScore = 0): number {
     const row = this.db
       .prepare(
-        'SELECT COUNT(*) AS n FROM jobs WHERE is_active = 1 AND is_match = 1 AND match_score >= ? AND llm_judged_hash IS NULL'
+        "SELECT COUNT(*) AS n FROM jobs WHERE is_active = 1 AND is_match = 1 AND status = 'new' AND match_score >= ? AND llm_judged_hash IS NULL"
       )
       .get(minScore) as { n: number };
     return row.n;
