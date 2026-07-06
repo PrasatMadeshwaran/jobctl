@@ -1,6 +1,10 @@
 import * as cheerio from 'cheerio';
 import { parsePostedDate } from '../../matcher/dates.js';
 import { detectAts } from '../ats/detect.js';
+import type { RawJob } from '../../shared/types.js';
+import type { BoardAdapter, ScrapeContext } from '../types.js';
+import { loadCompanies, loadProfile } from '../../config/load.js';
+import { appendDiscoveredCompanies } from '../../config/discovered.js';
 
 export interface TelegramItem {
   company: string;
@@ -87,3 +91,57 @@ export function discoverAtsCompanies(
   }
   return out;
 }
+
+function itemToRawJob(it: TelegramItem): RawJob {
+  return {
+    externalId: it.url,
+    sourceId: 'telegram',
+    company: it.company,
+    title: it.title,
+    location: null,
+    workMode: 'unknown',
+    salaryText: null,
+    description: null, // digest has no JD — matcher uses the short-JD (title) path
+    url: it.url,
+    tags: [],
+    postedDate: it.postedDate,
+  };
+}
+
+/** Best-effort: append ATS companies new to the scrape set. Never throws. */
+function runDiscovery(items: TelegramItem[], log: (m: string) => void): void {
+  try {
+    const known = new Set<string>();
+    for (const c of loadCompanies()) {
+      const d = detectAts(c.careersUrl);
+      if (d) known.add(`${d.provider}:${d.slug.toLowerCase()}`);
+    }
+    const excluded = new Set(loadProfile().companies.exclude.map((n) => n.toLowerCase()));
+    const found = discoverAtsCompanies(items, known, excluded);
+    const written = appendDiscoveredCompanies(found);
+    if (written > 0) log(`  telegram: discovered ${written} new ATS companies (scraped next run)`);
+  } catch (e) {
+    log(`  telegram: discovery skipped (${(e as Error).message})`);
+  }
+}
+
+export const telegram: BoardAdapter = {
+  id: 'telegram',
+  async fetch(ctx: ScrapeContext): Promise<RawJob[]> {
+    const channels = (ctx.config.options?.channels as string[] | undefined) ?? [];
+    const items: TelegramItem[] = [];
+    for (const handle of channels) {
+      try {
+        const url = `${ctx.config.baseUrl}/s/${handle}`;
+        const digestHtml = await ctx.http.getText(url);
+        const parsed = parseTelegramDigest(digestHtml, ctx.now);
+        ctx.log(`telegram ${handle}: ${parsed.length} jobs`);
+        items.push(...parsed);
+      } catch (e) {
+        ctx.log(`✗ telegram ${handle}: ${(e as Error).message}`);
+      }
+    }
+    runDiscovery(items, ctx.log);
+    return items.map(itemToRawJob);
+  },
+};

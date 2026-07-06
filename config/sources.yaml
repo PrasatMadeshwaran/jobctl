@@ -51,6 +51,17 @@ sources:
       limit: 20
       pages: 5
 
+  - id: telegram
+    label: Telegram job channels
+    kind: html
+    base_url: https://t.me
+    # Public channels only (t.me/s/<handle>); add more handles here. Digest posts
+    # have no JD — jobs score on title, and their direct ATS links auto-expand the
+    # company registry (see profile/discovered-companies.yaml).
+    options:
+      channels:
+        - techjobsdaily
+
   # ATS sources (greenhouse/lever/ashby/recruitee/workable/teamtailor/personio/
   # breezy/pinpoint/smartrecruiters — 10 providers) are NOT listed here. They are driven by the
   # committed company registry (config/companies.yaml): each company's careers_url

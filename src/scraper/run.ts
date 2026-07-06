@@ -23,6 +23,7 @@ import { web3career } from '../sources/boards/web3career.js';
 import { remoteok } from '../sources/boards/remoteok.js';
 import { weworkremotely } from '../sources/boards/weworkremotely.js';
 import { himalayas } from '../sources/boards/himalayas.js';
+import { telegram } from '../sources/boards/telegram.js';
 
 /** Registry of board adapters — one entry per file in src/sources/boards/. */
 const BOARD_ADAPTERS: Record<string, BoardAdapter> = {
@@ -31,6 +32,7 @@ const BOARD_ADAPTERS: Record<string, BoardAdapter> = {
   [remoteok.id]: remoteok,
   [weworkremotely.id]: weworkremotely,
   [himalayas.id]: himalayas,
+  [telegram.id]: telegram,
 };
 
 /** Per-provider source ids the aggregate `ats` source expands to — the decay
