@@ -1,5 +1,8 @@
 # Personal data — never committed
 profile/
+# real resumes/CVs must never be committed to the example template dir
+profile.example/*.pdf
+profile.example/*.docx
 
 # Runtime data
 data/
