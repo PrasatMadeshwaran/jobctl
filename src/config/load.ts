@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { checkApiKeyEnv, checkLlmBaseUrl } from '../llm/safety.js';
+import { detectAts } from '../sources/ats/detect.js';
 import type {
   CategoriesConfig,
   CompanyConfig,
@@ -291,7 +292,35 @@ export function loadCompanies(): CompanyConfig[] {
 
   const personal = selection.include.filter((c) => c.enabled);
 
-  return [...fromRegistry, ...personal].map((c) => ({
+  // Companies auto-discovered from Telegram channels (gitignored profile file).
+  // Merge them into the ATS set, deduped by provider:slug against what we already
+  // scrape, honoring the same exclude list. A corrupt file degrades to [].
+  const discoveredPath = join(PROFILE_DIR, 'discovered-companies.yaml');
+  const discoveredFileSchema = z.object({ companies: z.array(companySchema).default([]) });
+  let discovered: z.output<typeof companySchema>[] = [];
+  if (existsSync(discoveredPath)) {
+    try {
+      discovered = loadYaml(discoveredPath, discoveredFileSchema, 'profile/discovered-companies.yaml').companies;
+    } catch {
+      discovered = [];
+    }
+  }
+  const scrapedKeys = new Set(
+    [...fromRegistry, ...personal].map((c) => {
+      const d = detectAts(c.careers_url);
+      return d ? `${d.provider}:${d.slug.toLowerCase()}` : c.careers_url.toLowerCase();
+    })
+  );
+  const fromDiscovered = discovered.filter((c) => {
+    if (!c.enabled || excluded.has(c.name.toLowerCase())) return false;
+    const d = detectAts(c.careers_url);
+    const key = d ? `${d.provider}:${d.slug.toLowerCase()}` : c.careers_url.toLowerCase();
+    if (scrapedKeys.has(key)) return false;
+    scrapedKeys.add(key);
+    return true;
+  });
+
+  return [...fromRegistry, ...personal, ...fromDiscovered].map((c) => ({
     name: c.name,
     careersUrl: c.careers_url,
     provider: c.provider,
