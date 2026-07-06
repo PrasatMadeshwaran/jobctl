@@ -10,6 +10,8 @@ const html = readFileSync(
   'utf8'
 );
 
+import { discoverAtsCompanies } from './telegram.js';
+
 describe('parseTelegramDigest', () => {
   const items = parseTelegramDigest(html, NOW);
 
@@ -37,5 +39,34 @@ describe('parseTelegramDigest', () => {
   test('excludes the footer promo link (not a "is hiring" line)', () => {
     expect(items.some((i) => /cvin\.bio/.test(i.url))).toBe(false);
     expect(items.some((i) => i.title === 'cvin.bio')).toBe(false);
+  });
+});
+
+describe('discoverAtsCompanies', () => {
+  const items = [
+    { company: 'Acme', url: 'https://boards.greenhouse.io/acme/jobs/123?gh_jid=123' },
+    { company: 'Globex', url: 'https://jobs.lever.co/globex/abc-def-1' },
+    { company: 'Umbrella', url: 'https://jobs.ashbyhq.com/umbrella/xyz-987' },
+    { company: 'Initech', url: 'https://initech.com/careers/apply?gh_jid=999' }, // hidden slug → skip
+    { company: 'Acme', url: 'https://boards.greenhouse.io/acme/jobs/456' },       // dup company → once
+  ];
+
+  test('canonicalizes direct ATS links, dedupes, skips hidden-slug links', () => {
+    const found = discoverAtsCompanies(items, new Set(), new Set());
+    expect(found).toEqual([
+      { name: 'Acme', careers_url: 'https://boards.greenhouse.io/acme', provider: 'greenhouse' },
+      { name: 'Globex', careers_url: 'https://jobs.lever.co/globex', provider: 'lever' },
+      { name: 'Umbrella', careers_url: 'https://jobs.ashbyhq.com/umbrella', provider: 'ashby' },
+    ]);
+  });
+
+  test('skips companies already known', () => {
+    const found = discoverAtsCompanies(items, new Set(['greenhouse:acme']), new Set());
+    expect(found.map((c) => c.name)).toEqual(['Globex', 'Umbrella']);
+  });
+
+  test('skips excluded company names (case-insensitive)', () => {
+    const found = discoverAtsCompanies(items, new Set(), new Set(['globex']));
+    expect(found.map((c) => c.name)).toEqual(['Acme', 'Umbrella']);
   });
 });

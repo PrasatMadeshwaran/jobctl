@@ -1,11 +1,18 @@
 import * as cheerio from 'cheerio';
 import { parsePostedDate } from '../../matcher/dates.js';
+import { detectAts } from '../ats/detect.js';
 
 export interface TelegramItem {
   company: string;
   title: string;
   url: string;
   postedDate: string | null;
+}
+
+export interface DiscoveredCompany {
+  name: string;
+  careers_url: string;
+  provider: 'greenhouse' | 'lever' | 'ashby';
 }
 
 /**
@@ -43,4 +50,40 @@ export function parseTelegramDigest(html: string, now: Date): TelegramItem[] {
   });
 
   return items;
+}
+
+// Only these three providers put the board slug directly in a posting URL, so
+// only these can be canonicalized from a channel link (spec constraint 2).
+const CANONICAL: Record<DiscoveredCompany['provider'], (slug: string) => string> = {
+  greenhouse: (s) => `https://boards.greenhouse.io/${s}`,
+  lever: (s) => `https://jobs.lever.co/${s}`,
+  ashby: (s) => `https://jobs.ashbyhq.com/${s}`,
+};
+
+function canonicalizable(p: string): p is DiscoveredCompany['provider'] {
+  return p === 'greenhouse' || p === 'lever' || p === 'ashby';
+}
+
+/**
+ * From parsed channel items, find ATS companies not already scraped. Reuses the
+ * ATS detector; keeps only links whose slug is in the URL (greenhouse/lever/
+ * ashby). Dedupes by provider:slug, honors the exclude list.
+ */
+export function discoverAtsCompanies(
+  items: { company: string; url: string }[],
+  known: Set<string>,
+  excluded: Set<string>,
+): DiscoveredCompany[] {
+  const out: DiscoveredCompany[] = [];
+  const seen = new Set<string>();
+  for (const it of items) {
+    const d = detectAts(it.url);
+    if (!d || !canonicalizable(d.provider)) continue;
+    const key = `${d.provider}:${d.slug.toLowerCase()}`;
+    if (known.has(key) || seen.has(key)) continue;
+    if (excluded.has(it.company.toLowerCase())) continue;
+    seen.add(key);
+    out.push({ name: it.company, careers_url: CANONICAL[d.provider](d.slug), provider: d.provider });
+  }
+  return out;
 }
