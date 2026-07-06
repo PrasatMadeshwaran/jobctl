@@ -135,6 +135,10 @@ CONFIG (yaml)                  SCRAPE PIPELINE (src/scraper/run.ts)
   `FETCHERS` map in `index.ts`).
 - **Invariant:** ATS adapters write `source_id = 'ats:<provider>'` — the decay
   loop expands the aggregate `ats` result to exactly these ids.
+- A Telegram board adapter ingests public `t.me/s/<channel>` job digests
+  (title-only, no JD) and auto-discovers direct-ATS-link companies into the
+  gitignored `profile/discovered-companies.yaml`, merged into the `ats` set by
+  `loadCompanies()` on the next run.
 
 ### Dedup invariants (src/matcher/dedupe.ts) — the critical path
 
@@ -332,7 +336,7 @@ npm test                         # vitest — 333 tests (9 skip without a profil
 v1 complete + post-review hardening (2026-06-06): 7 build phases, dual
 line-by-line review (50 findings triaged), community-registry restructure.
 Live (v1 snapshot): ~2,900 active jobs. Current registry: 569 company boards
-across 12 domains + 5 job-board adapters + 10 ATS providers (see the v3 note below).
+across 12 domains + 6 job-board adapters + 10 ATS providers (see the v3 note below).
 
 **v2 — software-industry pivot (2026-06-08), 7 phases, per-phase review +
 security-review, all pushed:** repositioned to the software industry / all roles

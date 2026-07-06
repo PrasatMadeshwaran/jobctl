@@ -28,7 +28,7 @@ flowchart LR
 
   subgraph scrape ["Scrape pipeline · runs on demand"]
     direction TB
-    A["Source adapters<br/>10 ATS · 5 boards"] --> B["De-dupe<br/>exact + fuzzy"]
+    A["Source adapters<br/>10 ATS · 6 boards"] --> B["De-dupe<br/>exact + fuzzy"]
     B --> C["Matcher<br/>keyword scoring"]
   end
 
@@ -96,7 +96,7 @@ jobctl/
 │   ├── config/              # load + validate YAML
 │   ├── sources/
 │   │   ├── ats/                # 10 ATS provider adapters
-│   │   └── boards/             # 5 job-board adapters
+│   │   └── boards/             # 6 job-board adapters (incl. telegram)
 │   ├── scraper/             # scrape orchestration
 │   ├── matcher/             # keyword scoring + de-dupe
 │   ├── db/                  # SQLite schema, migrations, queries

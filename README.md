@@ -31,7 +31,7 @@ Totally optional, and it's yours.
 ```
   company career pages  (Greenhouse · Lever · Ashby · Workable …)  ─┐
                                                                      ├─▶  dedupe ─▶ score ─▶ SQLite ─▶ triage page
-  tech job boards       (remoteok · weworkremotely · himalayas · …) ─┘            (+ your AI)   (localhost:3000)
+  tech job boards       (remoteok · weworkremotely · himalayas · telegram · …) ─┘  (+ your AI)   (localhost:3000)
 ```
 
 ### ⚡ At a glance
@@ -188,6 +188,7 @@ rather edit them by hand:
 | Recruitee / Workable / Teamtailor / Personio / Breezy / Pinpoint / SmartRecruiters | public board APIs, driven by the registry |
 | web3.career | static HTML |
 | remoteok.com, weworkremotely.com, himalayas.app | public JSON/RSS feeds (general remote boards) |
+| Telegram job channels (e.g. `t.me/s/techjobsdaily`) | public channel preview pages (title-only digests; auto-discovers ATS companies) |
 
 Everything is a **public, programmatically-accessible** API or feed — nothing that
 needs a login or a real browser. And it scrapes politely: a real user-agent, one
