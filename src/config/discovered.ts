@@ -18,7 +18,9 @@ function readExisting(path: string): StoredCompany[] {
   if (!existsSync(path)) return [];
   try {
     const doc = parse(readFileSync(path, 'utf8')) as { companies?: StoredCompany[] };
-    return Array.isArray(doc?.companies) ? doc.companies : [];
+    return Array.isArray(doc?.companies)
+      ? doc.companies.filter((c) => typeof c?.careers_url === 'string')
+      : [];
   } catch {
     return [];
   }

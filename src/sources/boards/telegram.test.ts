@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ScrapeContext } from '../types.js';
-import { parseTelegramDigest, telegram } from './telegram.js';
+import { discoverAtsCompanies, parseTelegramDigest, telegram } from './telegram.js';
 
 // The adapter's best-effort discovery calls the REAL loadCompanies()/loadProfile()
 // (module-level PROFILE_DIR/CONFIG_DIR are fixed at import time, so env-var
@@ -24,8 +24,6 @@ const html = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '__fixtures__', 'telegram.html'),
   'utf8'
 );
-
-import { discoverAtsCompanies } from './telegram.js';
 
 describe('parseTelegramDigest', () => {
   const items = parseTelegramDigest(html, NOW);

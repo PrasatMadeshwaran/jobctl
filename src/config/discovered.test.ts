@@ -6,6 +6,7 @@ import { parse } from 'yaml';
 import { appendDiscoveredCompanies, discoveredCompaniesPath } from './discovered.js';
 
 let dir: string;
+let cfgDir: string | undefined;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'jobctl-disc-'));
   process.env.PROFILE_DIR = dir;
@@ -13,6 +14,11 @@ beforeEach(() => {
 afterEach(() => {
   delete process.env.PROFILE_DIR;
   rmSync(dir, { recursive: true, force: true });
+  if (cfgDir) {
+    delete process.env.CONFIG_DIR;
+    rmSync(cfgDir, { recursive: true, force: true });
+    cfgDir = undefined;
+  }
 });
 
 describe('appendDiscoveredCompanies', () => {
@@ -40,7 +46,7 @@ describe('appendDiscoveredCompanies', () => {
 describe('loadCompanies merges discovered-companies.yaml', () => {
   test('adds discovered companies not already scraped; honors exclude', async () => {
     // minimal profile + empty registry via env-pointed dirs
-    const cfgDir = mkdtempSync(join(tmpdir(), 'jobctl-cfg-'));
+    cfgDir = mkdtempSync(join(tmpdir(), 'jobctl-cfg-'));
     process.env.CONFIG_DIR = cfgDir;
     wf(join(cfgDir, 'companies.yaml'), 'companies: []\n');
     wf(
@@ -60,6 +66,5 @@ describe('loadCompanies merges discovered-companies.yaml', () => {
     const names = loadCompanies().map((c: { name: string }) => c.name);
     expect(names).toContain('Acme');
     expect(names).not.toContain('Globex'); // excluded
-    delete process.env.CONFIG_DIR;
   });
 });
