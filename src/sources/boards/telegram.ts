@@ -25,14 +25,14 @@ export function parseTelegramDigest(html: string, now: Date): TelegramItem[] {
     const postedDate = datetime ? parsePostedDate(datetime.slice(0, 10), now) : null;
 
     m.find('.tgme_widget_message_text a').each((__, a) => {
-      const prev = (a as { previousSibling?: { type?: string; data?: string } }).previousSibling;
+      const prev = a.previousSibling;
       const before = prev && prev.type === 'text' ? String(prev.data ?? '') : '';
       // company = text right before the anchor, stripped of the "• " bullet and
       // the trailing " is hiring" connector. Anchors that don't fit are skipped.
       const match = before.match(/(?:•\s*)?(.+?)\s+is hiring\s*$/i);
       if (!match) return;
 
-      const company = match[1].trim();
+      const company = match[1]!.trim();
       const title = $(a).text().trim();
       const url = ($(a).attr('href') ?? '').trim();
       if (!company || !title || !/^https?:\/\//.test(url) || seen.has(url)) return;
